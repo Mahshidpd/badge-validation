@@ -7,93 +7,77 @@ class BadgeValidator {
         this.charCount = document.getElementById('charCount');
         this.charLimit = document.getElementById('charLimit');
         this.statusMessage = document.getElementById('statusMessage');
-        
-        this.sizeConfigs = {
-            small: { charLimit: 12 },
-            medium: { charLimit: 8 }
-        };
-        
-        this.currentSize = 'small';
-        this.guideLinePosition = 0;
-        
+        this.measurement = document.getElementById('measurement');
+        this.preview = document.querySelector('.preview-image');
+        this.guide = document.querySelector('.guide-line');
+        this.sizeConfigs = {small: {charLimit: 12}, medium: {charLimit: 8}};
+        this.segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('fa', {granularity: 'grapheme'}) : null;
+        this.measureFrame = 0;
         this.initialize();
     }
-    
+
     initialize() {
-        this.setupEventListeners();
-        this.updateSizeConfig();
-        this.updatePreview();
-        this.calculateGuideLinePosition();
-    }
-    
-    setupEventListeners() {
         this.badgeText.addEventListener('input', () => this.updatePreview());
         this.badgeSize.addEventListener('change', () => this.updateSizeConfig());
-        window.addEventListener('resize', () => this.calculateGuideLinePosition());
-    }
-    
-    updateSizeConfig() {
-        this.currentSize = this.badgeSize.value;
-        const config = this.sizeConfigs[this.currentSize];
-        
-        this.charLimit.textContent = config.charLimit;
-        this.badgeText.removeAttribute('maxlength');
-        
-        // Clear the text input and reset to default
-        this.badgeText.value = '';
-        
-        // Remove previous size classes
-        this.badge.classList.remove('large');
-        
-        // Apply size-specific styling
-        if (this.currentSize === 'medium') {
-            this.badge.classList.add('large');
+        window.addEventListener('resize', () => this.scheduleMeasurement());
+        if (typeof ResizeObserver === 'function') {
+            this.resizeObserver = new ResizeObserver(() => this.scheduleMeasurement());
+            this.resizeObserver.observe(this.preview);
+            this.resizeObserver.observe(this.badge);
         }
-        
+        // Re-evaluate only after the actual local font is ready.
+        if (document.fonts) document.fonts.ready.then(() => this.scheduleMeasurement());
+        this.updateSizeConfig();
+    }
+
+    updateSizeConfig() {
+        const size = this.badgeSize.value;
+        const config = this.sizeConfigs[size];
+        this.charLimit.textContent = config.charLimit;
+        this.badge.classList.toggle('large', size === 'medium');
+        // Keep the text so the same copy can be compared across sizes.
         this.updatePreview();
     }
-    
+
     updatePreview() {
-        const text = this.badgeText.value || 'تخفیف';
-        this.badgeTextDisplay.textContent = text;
-        this.charCount.textContent = this.badgeText.value.length;
-        
-        this.checkOverflow();
+        const value = this.badgeText.value;
+        this.badgeTextDisplay.textContent = value || 'تخفیف';
+        this.charCount.textContent = this.segmenter
+            ? Array.from(this.segmenter.segment(value)).length
+            : Array.from(value).length;
+        this.scheduleMeasurement();
     }
-    
-    calculateGuideLinePosition() {
-        const previewRect = document.querySelector('.preview-image').getBoundingClientRect();
-        const guideLine = document.querySelector('.guide-line');
-        const guideLineRect = guideLine.getBoundingClientRect();
-        
-        this.guideLinePosition = guideLineRect.left - previewRect.left;
+
+    scheduleMeasurement() {
+        if (this.measureFrame) cancelAnimationFrame(this.measureFrame);
+        this.measureFrame = requestAnimationFrame(() => {
+            this.measureFrame = 0;
+            this.checkOverflow();
+        });
     }
-    
+
     checkOverflow() {
         const badgeRect = this.badge.getBoundingClientRect();
-        const previewRect = document.querySelector('.preview-image').getBoundingClientRect();
-        const guideLine = document.querySelector('.guide-line');
-        const guideLineRect = guideLine.getBoundingClientRect();
-        
-        const badgeRightEdge = badgeRect.right - previewRect.left;
-        const guideLineLeft = guideLineRect.left - previewRect.left;
-        
-        if (badgeRightEdge > guideLineLeft) {
-            const overflowWidth = badgeRightEdge - guideLineLeft;
-            const totalWidth = badgeRect.width;
-            const overflowPercentage = (overflowWidth / totalWidth) * 100;
-            
-            this.badge.style.setProperty('--overflow-start', `${100 - overflowPercentage}%`);
-            this.badge.style.setProperty('--overflow-width', `${overflowWidth}px`);
-            this.badge.classList.add('overflow');
-            this.statusMessage.style.display = 'flex';
+        const guideRect = this.guide.getBoundingClientRect();
+        const allowed = Math.max(0, guideRect.left - badgeRect.left);
+        const overflowWidth = Math.max(0, badgeRect.right - guideRect.left);
+        const overflowing = overflowWidth > 0.01;
+        if (overflowing) {
+            const start = Math.min(100, Math.max(0, 100 - overflowWidth / badgeRect.width * 100));
+            this.badge.style.setProperty('--overflow-start', start + '%');
+            this.badge.style.setProperty('--overflow-width', Math.min(overflowWidth, badgeRect.width) + 'px');
         } else {
-            this.badge.classList.remove('overflow');
-            this.statusMessage.style.display = 'none';
+            this.badge.style.removeProperty('--overflow-start');
+            this.badge.style.removeProperty('--overflow-width');
         }
+        this.badge.classList.toggle('overflow', overflowing);
+        this.statusMessage.classList.toggle('overflow', overflowing);
+        this.statusMessage.textContent = overflowing
+            ? 'بیشتر از عرض مجاز · ' + Math.ceil(overflowWidth).toLocaleString('fa-IR') + ' پیکسل اضافه'
+            : 'در محدودهٔ عرض مجاز';
+        this.measurement.textContent = 'عرض بج: ' + badgeRect.width.toLocaleString('fa-IR', {maximumFractionDigits:1})
+            + ' پیکسل / عرض مجاز: ' + allowed.toLocaleString('fa-IR', {maximumFractionDigits:1}) + ' پیکسل';
     }
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    new BadgeValidator();
-});
+document.addEventListener('DOMContentLoaded', () => new BadgeValidator());

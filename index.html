@@ -4,9 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Badge Validation</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -20,9 +17,7 @@
                     placeholder="متن بج را وارد کنید..."
                 >
                 <div class="char-counter">
-                    <span id="charCount">0</span>
-                    /
-                    <span id="charLimit">50</span>
+                    <bdi dir="ltr"><span id="charCount">0</span> / <span id="charLimit">12</span></bdi><span class="counter-hint"> کاراکتر (راهنما)</span>
                 </div>
             </div>
             
@@ -44,9 +39,7 @@
                     </div>
                 </div>
             </div>
-            <div class="status-message" id="statusMessage" style="display: none;">
-                بیشتر از حد مجاز
-            </div>
+            <div class="status-message" id="statusMessage" role="status" aria-live="polite"></div><p class="measurement" id="measurement"></p>
         </div>
     </div>
     

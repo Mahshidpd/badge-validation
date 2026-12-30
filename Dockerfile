@@ -5,6 +5,7 @@ FROM nginx:alpine
 COPY index.html /usr/share/nginx/html/
 COPY styles.css /usr/share/nginx/html/
 COPY script.js /usr/share/nginx/html/
+COPY vazirmatn.woff2 Vazirmatn-LICENSE.txt /usr/share/nginx/html/
 
 # Expose port 80
 EXPOSE 80

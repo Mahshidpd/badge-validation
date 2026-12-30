@@ -10,6 +10,11 @@ A small design QA tool built to preview badge text for the Tapsi Super App. It h
 
 ## Run locally
 
-Open `index.html` in your browser, or serve this folder with a static web server. The UI is plain HTML, CSS and JavaScript. No server API is needed; the font is loaded from Google Fonts when available.
+Open `index.html` in your browser, or serve this folder with a static web server. The UI is plain HTML, CSS and JavaScript. No server API is needed; Vazirmatn is bundled locally with its OFL license, so the preview works offline.
 
 The included text limits are prototype configuration, not a guarantee of how every production interface will render.
+
+## Latest update (2026-12-30)
+Keeps text as badge sizes change, keeps guide line at the tile edge at every viewport, measures actual CSS pixel widths after font/layout changes, and reports overflow in pixels even if character count appears safe. The character count is advisory, uses grapheme clusters when Intl.Segmenter is supported. Existing prototype size config and tile dimensions are unchanged. This prototype does not claim production Tapsi equivalence.
+
+[Download the standalone offline HTML](Badge-Checker.html).

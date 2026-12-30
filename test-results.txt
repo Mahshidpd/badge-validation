@@ -1,0 +1,5 @@
+PASS same 8 characters, different widths 36 84
+PASS preserves Persian copy while changing size
+PASS grapheme counts ZWNJ and joined emoji
+PASS 30 responsive size/text checks 320–1440px
+PASS bundled font, zero external requests and no page errors
